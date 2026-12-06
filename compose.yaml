@@ -1,0 +1,41 @@
+services:
+  app:
+    build:
+      context: ./docker/php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.4}
+    container_name: clubs-app
+    # Même utilisateur que sur la machine hôte : les fichiers créés restent modifiables
+    user: "${UID_HOST:-1000}:${GID_HOST:-1000}"
+    working_dir: /var/www/html
+    environment:
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    container_name: clubs-db
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-clubs}
+      POSTGRES_USER: ${DB_USERNAME:-clubs}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "${DB_FORWARD_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-clubs} -d ${DB_DATABASE:-clubs}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
