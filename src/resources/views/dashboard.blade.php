@@ -16,7 +16,7 @@
 <div class="card">
     <h2>Activités par statut</h2>
     @forelse($parStatut as $statut => $nb)
-        <p><span class="badge">{{ $statut }}</span> {{ $nb }}</p>
+        <p><x-statut-badge :statut="$statut" /> {{ $nb }}</p>
     @empty
         <p>Aucune activité pour le moment.</p>
     @endforelse

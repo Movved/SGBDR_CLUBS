@@ -2,7 +2,8 @@
 @section('title', 'Connexion')
 @section('content')
 <div class="card" style="max-width:420px;margin:3rem auto">
-    <h1>Connexion</h1>
+    <img src="{{ asset('images/plannit-logo.png') }}" alt="Plannit" style="width:140px;height:auto;margin:0 auto 1rem;display:block">
+    <h1 style="text-align:center">Connexion</h1>
     <form method="POST" action="{{ route('login') }}">
         @csrf
         <label for="email">Email</label>

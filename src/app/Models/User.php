@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -30,5 +32,51 @@ class User extends Authenticatable
     public function getNomCompletAttribute(): string
     {
         return $this->prenom.' '.$this->nom;
+    }
+
+    /**
+     * Retourne le mandat actif d'un CLUB dont l'utilisateur est actuellement Président (règle R6).
+     */
+    public function mandatPresidentActif(): ?Mandat
+    {
+        if (! $this->aLeRole('ETUDIANT')) {
+            return null;
+        }
+
+        $idMandat = DB::table('occupations as oc')
+            ->join('fonctions as f', 'f.id_fonction', '=', 'oc.id_fonction')
+            ->join('mandats as m', 'm.id_mandat', '=', 'oc.id_mandat')
+            ->join('organisations as o', 'o.id_organisation', '=', 'm.id_organisation')
+            ->where('oc.id_etudiant', $this->id_utilisateur)
+            ->where('f.libelle', 'Président')
+            ->where('o.type_organisation', 'CLUB')
+            ->whereRaw("CURRENT_DATE BETWEEN oc.date_debut AND COALESCE(oc.date_fin, DATE '9999-12-31')")
+            ->value('m.id_mandat');
+
+        return $idMandat ? Mandat::with('organisation')->find($idMandat) : null;
+    }
+
+    public function estPresidentClub(): bool
+    {
+        return $this->mandatPresidentActif() !== null;
+    }
+
+    /**
+     * Retourne les fonctions de bureau actuellement occupées par l'étudiant.
+     */
+    public function occupationsActives(): Collection
+    {
+        if (! $this->aLeRole('ETUDIANT')) {
+            return collect();
+        }
+
+        return DB::table('occupations as oc')
+            ->join('fonctions as f', 'f.id_fonction', '=', 'oc.id_fonction')
+            ->join('mandats as m', 'm.id_mandat', '=', 'oc.id_mandat')
+            ->join('organisations as o', 'o.id_organisation', '=', 'm.id_organisation')
+            ->where('oc.id_etudiant', $this->id_utilisateur)
+            ->whereRaw("CURRENT_DATE BETWEEN oc.date_debut AND COALESCE(oc.date_fin, DATE '9999-12-31')")
+            ->select('o.id_organisation', 'o.nom as organisation', 'o.type_organisation', 'm.id_mandat', 'f.libelle as fonction')
+            ->get();
     }
 }

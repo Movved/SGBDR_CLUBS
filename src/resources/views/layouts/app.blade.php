@@ -3,45 +3,208 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Activités parauniversitaires') - {{ config('app.name') }}</title>
-    <style>
-        :root { --bleu:#1f3864; --gris:#f3f4f6; --bord:#d1d5db; --ok:#166534; --err:#b91c1c; }
-        * { box-sizing: border-box; }
-        body { margin:0; font-family: system-ui, sans-serif; background:var(--gris); color:#111827; }
-        header { background:var(--bleu); color:#fff; padding:.75rem 1.5rem; display:flex; gap:1.5rem; align-items:center; }
-        header a { color:#fff; text-decoration:none; }
-        header .spacer { flex:1; }
-        header form { margin:0; }
-        main { max-width:960px; margin:1.5rem auto; padding:0 1rem; }
-        .card { background:#fff; border:1px solid var(--bord); border-radius:8px; padding:1.25rem; margin-bottom:1rem; }
-        h1 { margin-top:0; font-size:1.4rem; } h2 { font-size:1.1rem; }
-        table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:.5rem; border-bottom:1px solid var(--bord); }
-        label { display:block; margin:.75rem 0 .25rem; font-weight:600; }
-        input[type=text], input[type=email], input[type=password], select { width:100%; padding:.5rem; border:1px solid var(--bord); border-radius:6px; }
-        button, .btn { background:var(--bleu); color:#fff; border:0; border-radius:6px; padding:.5rem 1rem; cursor:pointer; text-decoration:none; display:inline-block; font-size:1rem; }
-        button.lien { background:none; padding:0; text-decoration:underline; }
-        .ok { color:var(--ok); } .erreur { color:var(--err); font-size:.9rem; }
-        .grille { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; }
-        .chiffre { font-size:2rem; font-weight:700; color:var(--bleu); }
-        .badge { background:var(--gris); border:1px solid var(--bord); border-radius:999px; padding:.1rem .6rem; font-size:.85rem; }
-    </style>
+    <title>@yield('title', 'Accueil') - Plannit</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/plannit-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
 </head>
 <body>
 @auth
-    <header>
-        <strong>{{ config('app.name') }}</strong>
-        <a href="{{ route('dashboard') }}">Tableau de bord</a>
-        @if(auth()->user()->aLeRole('ADMINISTRATEUR'))
-            <a href="{{ route('admin.utilisateurs.index') }}">Utilisateurs</a>
+    @php
+        $u = auth()->user();
+        $initiales = mb_strtoupper(mb_substr($u->prenom, 0, 1).mb_substr($u->nom, 0, 1));
+    @endphp
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a class="sidebar-brand" href="{{ route('dashboard') }}">
+                    <img src="{{ asset('images/plannit-icon.png') }}" alt="Plannit" class="sidebar-logo-img">
+                    <span class="brand-text">Plannit</span>
+                </a>
+                <button type="button" class="sidebar-toggle" id="sidebarToggle" title="Réduire le menu" aria-label="Réduire le menu">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 12H5"></path>
+                        <path d="M12 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    <span class="nav-text">Tableau de bord</span>
+                </a>
+
+                <div class="sidebar-section">Navigation</div>
+
+                <a href="{{ route('organisations.index') }}" class="nav-link {{ request()->routeIs('organisations.*') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span class="nav-text">Organisations</span>
+                </a>
+
+                <a href="{{ route('activites.index') }}" class="nav-link {{ request()->routeIs('activites.*') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span class="nav-text">Activités</span>
+                </a>
+
+                @if($u->aLeRole('PARRAIN', 'RESPONSABLE_VIE_ESTUDIANTINE', 'VICE_DIRECTEUR', 'SECRETAIRE_GENERALE'))
+                    <a href="{{ route('validations.index') }}" class="nav-link {{ request()->routeIs('validations.*') ? 'active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 11 12 14 22 4"></polyline>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                        </svg>
+                        <span class="nav-text">Validations</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('salles.index') }}" class="nav-link {{ request()->routeIs('salles.*') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"></path>
+                        <path d="M5 21V7l8-4v18"></path>
+                        <path d="M19 21V11l-6-4"></path>
+                    </svg>
+                    <span class="nav-text">Salles</span>
+                </a>
+
+                @if($u->aLeRole('ETUDIANT', 'RESPONSABLE_VIE_ESTUDIANTINE', 'VICE_DIRECTEUR', 'SECRETAIRE_GENERALE'))
+                    <a href="{{ route('reservations.index') }}" class="nav-link {{ request()->routeIs('reservations.*') ? 'active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span class="nav-text">Réservations</span>
+                    </a>
+                @endif
+
+                @if($u->aLeRole('ETUDIANT', 'PARRAIN', 'RESPONSABLE_VIE_ESTUDIANTINE', 'VICE_DIRECTEUR', 'SECRETAIRE_GENERALE'))
+                    <a href="{{ route('bilans.index') }}" class="nav-link {{ request()->routeIs('bilans.*') ? 'active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span class="nav-text">Bilans</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span class="nav-text">Notifications</span>
+                </a>
+
+                @if($u->aLeRole('ADMINISTRATEUR'))
+                    <div class="sidebar-section">Administration</div>
+                    <a href="{{ route('admin.utilisateurs.index') }}" class="nav-link {{ request()->routeIs('admin.utilisateurs.*') ? 'active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        <span class="nav-text">Utilisateurs</span>
+                    </a>
+                @endif
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <span class="user-avatar">{{ $initiales }}</span>
+                    <div class="user-meta">
+                        <div class="user-name">{{ $u->nom_complet }}</div>
+                        <div class="user-role">{{ str_replace('_', ' ', $u->role->libelle) }}</div>
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('logout') }}" style="margin:0">
+                    @csrf
+                    <button class="btn-logout" type="submit">Déconnexion</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="app-main-wrap">
+            <header class="topbar">
+                <div class="topbar-title">@yield('title', 'Tableau de bord')</div>
+                <div class="topbar-right">
+                    @yield('topbar_actions')
+                    <div class="topbar-clock">
+                        <div class="topbar-clock-time" id="topbarTime"></div>
+                        <div class="topbar-clock-date" id="topbarDate"></div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="app-content">
+                @if(session('ok'))
+                    <div class="alert alert-ok">{{ session('ok') }}</div>
+                @endif
+                @if(session('erreur'))
+                    <div class="alert alert-erreur">{{ session('erreur') }}</div>
+                @endif
+                @yield('content')
+            </main>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var sidebar = document.getElementById('sidebar');
+            var toggle = document.getElementById('sidebarToggle');
+            if (sidebar && toggle) {
+                if (localStorage.getItem('sidebar_collapsed') === '1') {
+                    sidebar.classList.add('collapsed');
+                }
+                toggle.addEventListener('click', function () {
+                    sidebar.classList.toggle('collapsed');
+                    localStorage.setItem('sidebar_collapsed', sidebar.classList.contains('collapsed') ? '1' : '0');
+                });
+            }
+
+            var timeEl = document.getElementById('topbarTime');
+            var dateEl = document.getElementById('topbarDate');
+            function updateClock() {
+                if (!timeEl || !dateEl) return;
+                var now = new Date();
+                timeEl.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                dateEl.textContent = now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+        })();
+    </script>
+@else
+    <header class="guest-header">
+        <a class="sidebar-brand" href="{{ route('home') }}">
+            <img src="{{ asset('images/plannit-icon.png') }}" alt="Plannit" class="sidebar-logo-img">
+            <span>Plannit</span>
+        </a>
+        @if(!request()->routeIs('login'))
+            <a class="btn" href="{{ route('login') }}">Se connecter</a>
         @endif
-        <span class="spacer"></span>
-        <span>{{ auth()->user()->nom_complet }} <span class="badge" style="color:#111">{{ auth()->user()->role->libelle }}</span></span>
-        <form method="POST" action="{{ route('logout') }}">@csrf <button class="lien" type="submit">Déconnexion</button></form>
     </header>
+    <main class="guest-main">
+        @if(session('ok'))
+            <div class="alert alert-ok">{{ session('ok') }}</div>
+        @endif
+        @yield('content')
+    </main>
 @endauth
-<main>
-    @if(session('ok')) <p class="ok">{{ session('ok') }}</p> @endif
-    @yield('content')
-</main>
 </body>
 </html>
