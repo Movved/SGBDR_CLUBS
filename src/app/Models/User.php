@@ -61,6 +61,16 @@ class User extends Authenticatable
         return $this->mandatPresidentActif() !== null;
     }
 
+    public function estMembreClub(): bool
+    {
+        return $this->occupationsActives()->contains('type_organisation', 'CLUB');
+    }
+
+    public function estMembreAde(): bool
+    {
+        return $this->occupationsActives()->contains('type_organisation', 'ADE');
+    }
+
     /**
      * Retourne les fonctions de bureau actuellement occupées par l'étudiant.
      */
