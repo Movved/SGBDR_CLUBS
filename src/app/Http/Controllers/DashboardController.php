@@ -2,26 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
 
 class DashboardController extends Controller
 {
-    public function __invoke()
+    /**
+     * Redirige chaque utilisateur connecté vers la page d'accueil de son espace.
+     */
+    public function __invoke(): RedirectResponse
     {
-        $user = auth()->user()->load('role');
+        $user = auth()->user();
 
-        $parStatut = DB::table('activites')
-            ->select('statut', DB::raw('count(*) as nb'))
-            ->groupBy('statut')->orderBy('statut')->pluck('nb', 'statut');
+        if ($user->aLeRole('ADMINISTRATEUR')) {
+            return redirect()->route('admin.utilisateurs.index');
+        }
 
-        $totaux = [
-            'organisations' => DB::table('organisations')->where('actif', true)->count(),
-            'salles' => DB::table('salles')->where('actif', true)->count(),
-            'prix' => (int) DB::table('bilans')->sum('nb_prix'),
-        ];
+        if ($user->aLeRole('RESPONSABLE_VIE_ESTUDIANTINE')) {
+            return redirect()->route('responsable.dashboard');
+        }
 
-        $notifications = $user->notifications()->where('lue', false)->latest('date_envoi')->limit(5)->get();
+        if ($user->aLeRole('VICE_DIRECTEUR', 'SECRETAIRE_GENERALE')) {
+            return redirect()->route('administration.index');
+        }
 
-        return view('dashboard', compact('user', 'parStatut', 'totaux', 'notifications'));
+        if ($user->aLeRole('PARRAIN')) {
+            return redirect()->route('parrain.index');
+        }
+
+        if ($user->aLeRole('ETUDIANT')) {
+            if ($user->estPresidentClub()) {
+                return redirect()->route('club.dashboard');
+            }
+            if ($user->estMembreClub()) {
+                return redirect()->route('club.index');
+            }
+            if ($user->estMembreAde()) {
+                return redirect()->route('ade.index');
+            }
+        }
+
+        return redirect()->route('calendrier.index');
     }
 }

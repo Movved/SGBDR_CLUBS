@@ -15,6 +15,8 @@
     @php
         $u = auth()->user();
         $initiales = mb_strtoupper(mb_substr($u->prenom, 0, 1).mb_substr($u->nom, 0, 1));
+        $nbNotifsNonLues = $u->notifications()->where('lue', false)->count();
+        $premierOrgId = \Illuminate\Support\Facades\DB::table('organisations')->where('actif', true)->orderBy('id_organisation')->value('id_organisation');
     @endphp
     <div class="app-shell">
         <aside class="sidebar" id="sidebar">
@@ -32,16 +34,6 @@
             </div>
 
             <nav class="sidebar-nav">
-                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="14" width="7" height="7"></rect>
-                        <rect x="3" y="14" width="7" height="7"></rect>
-                    </svg>
-                    <span class="nav-text">Tableau de bord</span>
-                </a>
-
                 {{-- PRÉSIDENT DU CLUB --}}
                 @if($u->estPresidentClub())
                     <div class="sidebar-section">Mon club</div>
@@ -177,9 +169,18 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                     <span class="nav-text">Calendrier</span>
                 </a>
+                @if($premierOrgId)
+                    <a href="{{ route('organisations.trombinoscope', $premierOrgId) }}" class="nav-link {{ request()->routeIs('organisations.trombinoscope') ? 'active' : '' }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        <span class="nav-text">Trombinoscope</span>
+                    </a>
+                @endif
                 <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                     <span class="nav-text">Notifications</span>
+                    @if($nbNotifsNonLues > 0)
+                        <span class="nav-badge nav-text">{{ $nbNotifsNonLues }}</span>
+                    @endif
                 </a>
                 <a href="{{ route('profil.edit') }}" class="nav-link {{ request()->routeIs('profil.*') ? 'active' : '' }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
@@ -189,7 +190,11 @@
 
             <div class="sidebar-footer">
                 <div class="sidebar-user">
-                    <span class="user-avatar">{{ $initiales }}</span>
+                    @if($u->photo)
+                        <img src="{{ asset($u->photo) }}" alt="{{ $u->nom_complet }}" class="user-avatar-img">
+                    @else
+                        <span class="user-avatar">{{ $initiales }}</span>
+                    @endif
                     <div class="user-meta">
                         <div class="user-name">{{ $u->nom_complet }}</div>
                         <div class="user-role">{{ str_replace('_', ' ', $u->role->libelle) }}</div>

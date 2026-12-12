@@ -44,6 +44,7 @@ Route::middleware(['auth', SetDbUser::class])->group(function () {
     Route::get('/calendrier', [PartageController::class, 'calendrier'])->name('calendrier.index');
     Route::get('/organisations/{id}/trombinoscope', [PartageController::class, 'trombinoscope'])->name('organisations.trombinoscope');
     Route::get('/notifications', [PartageController::class, 'notifications'])->name('notifications.index');
+    Route::post('/notifications/tout-lire', [PartageController::class, 'marquerToutesLues'])->name('notifications.tout_lire');
     Route::post('/notifications/{id}/lire', [PartageController::class, 'marquerLue'])->name('notifications.lire');
     Route::get('/profil', [PartageController::class, 'profil'])->name('profil.edit');
     Route::put('/profil', [PartageController::class, 'updateProfil'])->name('profil.update');
