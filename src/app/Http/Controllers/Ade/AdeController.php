@@ -27,6 +27,34 @@ class AdeController extends Controller
         return view('ade.index', compact('user', 'stats', 'activites'));
     }
 
-    public function clubs() { return view('ade.clubs'); }
-    public function activites() { return view('ade.activites'); }
+    public function clubs()
+    {
+        $organisations = Organisation::with(['parrain.utilisateur', 'mandats'])
+            ->orderBy('type_organisation')
+            ->orderBy('nom')
+            ->get();
+
+        return view('ade.clubs', compact('organisations'));
+    }
+    public function activites(Request $request)
+    {
+        $statut = $request->query('statut');
+        $clubId = $request->query('club');
+
+        $query = Activite::with(['mandat.organisation', 'deposant.utilisateur'])
+            ->where('statut', '<>', 'BROUILLON')
+            ->orderByDesc('date_depot');
+
+        if ($statut) {
+            $query->where('statut', $statut);
+        }
+        if ($clubId) {
+            $query->whereHas('mandat', fn ($q) => $q->where('id_organisation', $clubId));
+        }
+
+        $activites = $query->get();
+        $clubs = Organisation::where('type_organisation', 'CLUB')->orderBy('nom')->get();
+
+        return view('ade.activites', compact('activites', 'clubs', 'statut', 'clubId'));
+    }
 }
