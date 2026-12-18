@@ -185,6 +185,12 @@
             <input type="checkbox" name="actif" value="1" @checked(old('actif', $organisation->actif))> Organisation active
         </label>
 
+        @if(! $edition)
+            <p class="legende" style="font-size:13px;margin:.75rem 0 0">
+                Le premier mandat sera créé automatiquement à partir de la date de création (ou d'aujourd'hui) jusqu'au <strong>01/09</strong> de l'année suivante.
+            </p>
+        @endif
+
         <div class="flex-row" style="margin-top:1.5rem">
             <button type="submit">{{ $edition ? 'Enregistrer les modifications' : 'Créer l\'organisation' }}</button>
             <a class="btn btn-secondaire" href="{{ route('admin.organisations.index') }}">Annuler</a>
@@ -193,36 +199,56 @@
 </div>
 
 @if($edition)
+    @php
+        $dernierMandat = $organisation->mandats->first();
+        $dateDebutRenouvellement = $dernierMandat
+            ? $dernierMandat->date_fin->copy()->addDay()->format('Y-m-d')
+            : today()->format('Y-m-d');
+    @endphp
     <div class="card" style="max-width:720px">
         <div class="flex-between" style="margin-bottom:.75rem">
             <h2 style="margin:0">Mandats</h2>
-            <a class="btn btn-secondaire" style="padding:.4rem .85rem;font-size:14px" href="{{ route('admin.mandats.index') }}">
-                Gérer les mandats
-            </a>
+            <span class="legende" style="font-size:13px">{{ $organisation->mandats->count() }} mandat(s)</span>
         </div>
 
         @if($organisation->mandats->isEmpty())
-            <p class="legende" style="margin:0">Aucun mandat enregistré pour cette organisation.</p>
+            <p class="legende" style="margin:0 0 1rem">Aucun mandat enregistré pour cette organisation.</p>
         @else
-            <div class="table-wrap">
+            <div class="table-wrap" style="margin-bottom:1.25rem">
                 <table>
                     <thead>
                         <tr>
                             <th>Période</th>
                             <th>État</th>
                             <th>Affectations bureau</th>
+                            <th style="text-align:right">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($organisation->mandats as $m)
                             @php
-                                $debut = \Carbon\Carbon::parse($m->date_debut);
-                                $fin = \Carbon\Carbon::parse($m->date_fin);
-                                $enCours = $debut->toDateString() <= $aujourdHui && $fin->toDateString() >= $aujourdHui;
-                                $aVenir = $debut->toDateString() > $aujourdHui;
+                                $enCours = $m->date_debut->toDateString() <= $aujourdHui && $m->date_fin->toDateString() >= $aujourdHui;
+                                $aVenir = $m->date_debut->toDateString() > $aujourdHui;
                             @endphp
                             <tr>
-                                <td>{{ $debut->format('d/m/Y') }} – {{ $fin->format('d/m/Y') }}</td>
+                                <td style="min-width:260px">
+                                    <form method="POST"
+                                          action="{{ route('admin.organisations.mandats.update', [$organisation, $m]) }}"
+                                          style="margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="date" name="date_debut" value="{{ $m->date_debut->format('Y-m-d') }}"
+                                               required aria-label="Date de début"
+                                               style="width:auto;padding:.35rem .5rem;font-size:13px">
+                                        <span class="legende" style="font-size:13px">–</span>
+                                        <input type="date" name="date_fin" value="{{ $m->date_fin->format('Y-m-d') }}"
+                                               required aria-label="Date de fin"
+                                               style="width:auto;padding:.35rem .5rem;font-size:13px">
+                                        <button type="submit" class="btn-secondaire" style="padding:.35rem .7rem;font-size:13px">
+                                            Modifier
+                                        </button>
+                                    </form>
+                                </td>
                                 <td>
                                     @if($enCours)
                                         <span class="badge statut-validee">En cours</span>
@@ -233,12 +259,55 @@
                                     @endif
                                 </td>
                                 <td>{{ $m->occupations_count }} affectation(s)</td>
+                                <td style="text-align:right;white-space:nowrap">
+                                    @if($enCours && $m->date_debut->toDateString() < $aujourdHui)
+                                        <form method="POST"
+                                              action="{{ route('admin.organisations.mandats.cloturer', [$organisation, $m]) }}"
+                                              style="margin:0;display:inline-flex;align-items:center;gap:.4rem"
+                                              data-confirm="Clôturer ce mandat au {{ today()->format('d/m/Y') }} ?">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="date_fin" value="{{ $aujourdHui }}">
+                                            <button type="submit" class="btn-secondaire" style="padding:.35rem .75rem;font-size:13px">
+                                                Clôturer
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="legende" style="font-size:13px">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
         @endif
+
+        <hr style="border:0;border-top:1px solid var(--bordure);margin:1.25rem 0">
+        <h3 style="margin:0 0 .35rem;font-size:16px;color:var(--bleu-nuit)">Renouveler le mandat</h3>
+        <p class="legende" style="font-size:13px;margin:0 0 .75rem">
+            Si la date de fin est laissée vide, le mandat aura une durée exacte d'un an.
+        </p>
+
+        <form method="POST" action="{{ route('admin.organisations.mandats.store', $organisation) }}">
+            @csrf
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:.75rem;align-items:end">
+                <div>
+                    <label for="mandat_date_debut" style="margin-top:0">Date de début</label>
+                    <input id="mandat_date_debut" type="date" name="date_debut"
+                           value="{{ old('date_debut', $dateDebutRenouvellement) }}" required>
+                    @error('date_debut') <div class="erreur">{{ $message }}</div> @enderror
+                </div>
+                <div>
+                    <label for="mandat_date_fin" style="margin-top:0">Date de fin (optionnelle)</label>
+                    <input id="mandat_date_fin" type="date" name="date_fin" value="{{ old('date_fin') }}">
+                    @error('date_fin') <div class="erreur">{{ $message }}</div> @enderror
+                </div>
+                <div style="padding-bottom:1px">
+                    <button type="submit" class="btn-secondaire">Renouveler</button>
+                </div>
+            </div>
+        </form>
     </div>
 
     <div class="card" style="max-width:720px">

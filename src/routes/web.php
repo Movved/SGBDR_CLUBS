@@ -144,7 +144,9 @@ Route::middleware(['auth', SetDbUser::class])->group(function () {
             Route::resource('organisations', AdminOrganisationController::class)->except(['show', 'destroy']);
             Route::patch('organisations/{organisation}/desactiver', [AdminOrganisationController::class, 'desactiver'])->name('organisations.desactiver');
             Route::patch('organisations/{organisation}/reactiver', [AdminOrganisationController::class, 'reactiver'])->name('organisations.reactiver');
-            Route::resource('mandats', AdminMandatController::class)->only(['index', 'create', 'store']);
+            Route::post('organisations/{organisation}/mandats', [AdminMandatController::class, 'store'])->name('organisations.mandats.store');
+            Route::patch('organisations/{organisation}/mandats/{mandat}', [AdminMandatController::class, 'update'])->name('organisations.mandats.update');
+            Route::patch('organisations/{organisation}/mandats/{mandat}/cloturer', [AdminMandatController::class, 'cloturer'])->name('organisations.mandats.cloturer');
             Route::resource('salles', AdminSalleController::class)->except(['show', 'destroy']);
             Route::patch('salles/{salle}/desactiver', [AdminSalleController::class, 'desactiver'])->name('salles.desactiver');
             Route::patch('salles/{salle}/reactiver', [AdminSalleController::class, 'reactiver'])->name('salles.reactiver');

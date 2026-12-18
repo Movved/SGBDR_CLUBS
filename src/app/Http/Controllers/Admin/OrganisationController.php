@@ -3,23 +3,26 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Mandat;
 use App\Models\Organisation;
 use App\Models\User;
+use App\Support\PgExceptionMapper;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Gestion des clubs et de l'ADE par l'administrateur (règle R1).
+ * Gestion des clubs et de l'ADE par l'administrateur.
  *
- * Règles garanties par PostgreSQL et vérifiées côté serveur :
- * - Un CLUB possède exactement un parrain/marraine (rôle PARRAIN, unique par club et par parrain).
- * - L'ADE ne possède pas de parrain, et il ne peut exister qu'une seule ADE.
- * - Pas de suppression physique (les mandats référencent l'organisation) : on désactive.
+ * Les règles métier (chk_type_organisation, chk_parrain_selon_type, une_seule_ade,
+ * trg_verifier_organisation, unicité de id_parrain, mandats_sans_chevauchement)
+ * sont appliquées directement par PostgreSQL ; les exceptions SQL sont traduites
+ * proprement par PgExceptionMapper sans exposer de détails techniques.
  */
 class OrganisationController extends Controller
 {
@@ -90,49 +93,68 @@ class OrganisationController extends Controller
         ]);
     }
 
+    /**
+     * Crée une organisation (CLUB ou ADE) et son premier mandat annuel dans une seule transaction.
+     */
     public function store(Request $request)
     {
         $this->nettoyerChampsTexte($request);
 
-        $adeExiste = $this->adeExiste();
-        $validatedType = $request->validate([
-            'type_organisation' => [
-                'required',
-                Rule::in(['CLUB', 'ADE']),
-                function (string $attribute, mixed $value, \Closure $fail) use ($adeExiste) {
-                    if ($value === 'ADE' && $adeExiste) {
-                        $fail('Une organisation de type ADE existe déjà (règle R1 : une seule ADE autorisée).');
-                    }
-                },
-            ],
-        ], $this->messages());
+        $data = $request->validate($this->rules(creation: true), $this->messages());
+        $type = $data['type_organisation'];
+        $idParrain = $request->filled('id_parrain') ? (int) $data['id_parrain'] : null;
 
-        $type = $validatedType['type_organisation'];
-        $data = $request->validate($this->rules($type), $this->messages());
+        // Calcul côté serveur du premier mandat (expire le 01/09 de l'année suivante, date_fin > date_debut).
+        $dateDebut = ! empty($data['date_creation'])
+            ? Carbon::parse($data['date_creation'])->startOfDay()
+            : today();
+        $dateFin = Carbon::create($dateDebut->year + 1, 9, 1)->startOfDay();
 
-        $organisation = DB::transaction(function () use ($request, $data, $type) {
-            $org = Organisation::create([
-                'nom' => $data['nom'],
-                'type_organisation' => $type,
-                'description' => ($data['description'] ?? null) ?: null,
-                'date_creation' => ($data['date_creation'] ?? null) ?: null,
-                'actif' => $request->has('actif') ? $request->boolean('actif') : true,
-                'id_parrain' => $type === 'CLUB' ? (int) $data['id_parrain'] : null,
-            ]);
+        $nouveauLogo = null;
 
-            if ($request->hasFile('logo')) {
-                $org->logo = $this->enregistrerLogo($request, $org);
-                $org->save();
+        try {
+            [$organisation, $mandat] = DB::transaction(function () use ($request, $data, $type, $idParrain, $dateDebut, $dateFin, &$nouveauLogo) {
+                $org = Organisation::create([
+                    'nom' => $data['nom'],
+                    'type_organisation' => $type,
+                    'description' => ($data['description'] ?? null) ?: null,
+                    'date_creation' => ($data['date_creation'] ?? null) ?: null,
+                    'actif' => $request->has('actif') ? $request->boolean('actif') : true,
+                    'id_parrain' => $idParrain,
+                ]);
+
+                $mandat = Mandat::create([
+                    'id_organisation' => $org->id_organisation,
+                    'date_debut' => $dateDebut->toDateString(),
+                    'date_fin' => $dateFin->toDateString(),
+                ]);
+
+                if ($request->hasFile('logo')) {
+                    $nouveauLogo = $this->enregistrerLogo($request, $org);
+                    $org->logo = $nouveauLogo;
+                    $org->save();
+                }
+
+                return [$org, $mandat];
+            });
+        } catch (QueryException $e) {
+            if ($nouveauLogo) {
+                $this->supprimerFichierLogo($nouveauLogo);
             }
-
-            return $org;
-        });
+            throw PgExceptionMapper::toValidationException($e);
+        } catch (\Throwable $e) {
+            if ($nouveauLogo) {
+                $this->supprimerFichierLogo($nouveauLogo);
+            }
+            throw $e;
+        }
 
         $libelle = $type === 'ADE' ? 'ADE' : 'Club';
+        $periode = $mandat->date_debut->format('d/m/Y').' au '.$mandat->date_fin->format('d/m/Y');
 
         return redirect()
             ->route('admin.organisations.index')
-            ->with('ok', $libelle.' « '.$organisation->nom.' » créé(e).');
+            ->with('ok', $libelle.' « '.$organisation->nom.' » créé(e) avec son premier mandat (du '.$periode.').');
     }
 
     public function edit(Organisation $organisation)
@@ -161,31 +183,53 @@ class OrganisationController extends Controller
 
         $this->nettoyerChampsTexte($request);
         $type = $organisation->type_organisation;
-        $data = $request->validate($this->rules($type, $organisation), $this->messages());
+        $data = $request->validate($this->rules(creation: false), $this->messages());
 
         $etaitActive = $organisation->actif;
         $ancienParrainId = $organisation->id_parrain;
-        $nouveauParrainId = $type === 'CLUB' ? (int) $data['id_parrain'] : null;
+        $nouveauParrainId = $request->filled('id_parrain') ? (int) $data['id_parrain'] : null;
         $nouvelEtatActif = $request->has('actif') ? $request->boolean('actif') : $organisation->actif;
 
-        DB::transaction(function () use ($request, $organisation, $data, $nouveauParrainId, $nouvelEtatActif) {
-            $organisation->fill([
-                'nom' => $data['nom'],
-                'description' => ($data['description'] ?? null) ?: null,
-                'date_creation' => ($data['date_creation'] ?? null) ?: null,
-                'actif' => $nouvelEtatActif,
-                'id_parrain' => $nouveauParrainId,
-            ]);
+        $ancienLogo = $organisation->logo;
+        $nouveauLogo = null;
+        $doitSupprimerAncienLogo = false;
 
-            if ($request->hasFile('logo')) {
-                $organisation->logo = $this->enregistrerLogo($request, $organisation);
-            } elseif ($request->boolean('supprimer_logo')) {
-                $this->supprimerAncienLogo($organisation);
-                $organisation->logo = null;
+        try {
+            DB::transaction(function () use ($request, $organisation, $data, $nouveauParrainId, $nouvelEtatActif, &$nouveauLogo, &$doitSupprimerAncienLogo) {
+                $organisation->fill([
+                    'nom' => $data['nom'],
+                    'description' => ($data['description'] ?? null) ?: null,
+                    'date_creation' => ($data['date_creation'] ?? null) ?: null,
+                    'actif' => $nouvelEtatActif,
+                    'id_parrain' => $nouveauParrainId,
+                ]);
+
+                if ($request->hasFile('logo')) {
+                    $nouveauLogo = $this->enregistrerLogo($request, $organisation, supprimerAncien: false);
+                    $organisation->logo = $nouveauLogo;
+                    $doitSupprimerAncienLogo = true;
+                } elseif ($request->boolean('supprimer_logo')) {
+                    $organisation->logo = null;
+                    $doitSupprimerAncienLogo = true;
+                }
+
+                $organisation->save();
+            });
+        } catch (QueryException $e) {
+            if ($nouveauLogo) {
+                $this->supprimerFichierLogo($nouveauLogo);
             }
+            throw PgExceptionMapper::toValidationException($e);
+        } catch (\Throwable $e) {
+            if ($nouveauLogo) {
+                $this->supprimerFichierLogo($nouveauLogo);
+            }
+            throw $e;
+        }
 
-            $organisation->save();
-        });
+        if ($doitSupprimerAncienLogo && $ancienLogo && $ancienLogo !== $nouveauLogo) {
+            $this->supprimerFichierLogo($ancienLogo);
+        }
 
         $message = 'Organisation « '.$organisation->nom.' » mise à jour.';
 
@@ -287,28 +331,30 @@ class OrganisationController extends Controller
             : ' Note : '.implode(' et ', $messages).'.';
     }
 
-    private function enregistrerLogo(Request $request, Organisation $organisation): string
+    private function enregistrerLogo(Request $request, Organisation $organisation, bool $supprimerAncien = true): string
     {
         $dir = public_path('uploads/logos');
         if (! File::isDirectory($dir)) {
             File::makeDirectory($dir, 0755, true);
         }
 
-        $this->supprimerAncienLogo($organisation);
+        if ($supprimerAncien && $organisation->logo) {
+            $this->supprimerFichierLogo($organisation->logo);
+        }
 
-        $ext = $request->file('logo')->getClientOriginalExtension();
+        $ext = strtolower($request->file('logo')->getClientOriginalExtension());
         $nomFichier = 'org-'.$organisation->id_organisation.'-'.Str::random(8).'.'.$ext;
         $request->file('logo')->move($dir, $nomFichier);
 
         return 'uploads/logos/'.$nomFichier;
     }
 
-    private function supprimerAncienLogo(Organisation $organisation): void
+    private function supprimerFichierLogo(string $cheminRelatif): void
     {
-        if ($organisation->logo && str_starts_with($organisation->logo, 'uploads/logos/')) {
-            $ancien = public_path($organisation->logo);
-            if (File::exists($ancien)) {
-                File::delete($ancien);
+        if (str_starts_with($cheminRelatif, 'uploads/logos/')) {
+            $chemin = public_path($cheminRelatif);
+            if (File::exists($chemin)) {
+                File::delete($chemin);
             }
         }
     }
@@ -321,65 +367,24 @@ class OrganisationController extends Controller
         ]);
     }
 
-    private function rules(string $type, ?Organisation $organisation = null): array
+    /**
+     * Validation syntaxique uniquement : les règles métier (unicité du nom, type valide,
+     * parrain selon type, une seule ADE, rôle PARRAIN) sont appliquées par PostgreSQL.
+     */
+    private function rules(bool $creation): array
     {
         $rules = [
-            'nom' => [
-                'required',
-                'string',
-                'max:120',
-                function (string $attribute, mixed $value, \Closure $fail) use ($organisation) {
-                    $existe = DB::table('organisations')
-                        ->whereRaw('LOWER(nom) = ?', [mb_strtolower((string) $value)])
-                        ->when($organisation, fn ($q) => $q->where('id_organisation', '!=', $organisation->id_organisation))
-                        ->exists();
-
-                    if ($existe) {
-                        $fail('Une organisation porte déjà ce nom.');
-                    }
-                },
-            ],
+            'nom' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'date_creation' => ['nullable', 'date'],
+            'id_parrain' => ['nullable', 'integer'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'supprimer_logo' => ['sometimes', 'boolean'],
             'actif' => ['sometimes', 'boolean'],
         ];
 
-        if ($type === 'CLUB') {
-            $rules['id_parrain'] = [
-                'required',
-                'integer',
-                function (string $attribute, mixed $value, \Closure $fail) use ($organisation) {
-                    $user = User::with(['role', 'personnel.organisationParrainee'])->find($value);
-
-                    if (! $user || ! $user->personnel) {
-                        $fail('Le parrain sélectionné est introuvable.');
-
-                        return;
-                    }
-
-                    if (! $user->aLeRole('PARRAIN')) {
-                        $fail('Le parrain ou la marraine d\'un club doit avoir le rôle PARRAIN (règle R1).');
-
-                        return;
-                    }
-
-                    $clubExistant = $user->personnel->organisationParrainee;
-                    if ($clubExistant && (! $organisation || (int) $clubExistant->id_organisation !== (int) $organisation->id_organisation)) {
-                        $fail('Ce parrain est déjà associé au club « '.$clubExistant->nom.' » (un seul club par parrain).');
-
-                        return;
-                    }
-
-                    $estParrainActuel = $organisation && (int) $organisation->id_parrain === (int) $user->id_utilisateur;
-                    if (! $user->actif && ! $estParrainActuel) {
-                        $fail('Ce compte parrain est désactivé. Réactivez-le ou choisissez un autre parrain.');
-                    }
-                },
-            ];
-        } else {
-            $rules['id_parrain'] = ['nullable'];
+        if ($creation) {
+            $rules['type_organisation'] = ['required', 'string', 'max:20'];
         }
 
         return $rules;
@@ -391,8 +396,7 @@ class OrganisationController extends Controller
             'nom.required' => 'Le nom de l\'organisation est obligatoire.',
             'nom.max' => 'Le nom ne doit pas dépasser 120 caractères.',
             'type_organisation.required' => 'Veuillez choisir le type d\'organisation.',
-            'type_organisation.in' => 'Le type d\'organisation doit être CLUB ou ADE.',
-            'id_parrain.required' => 'Veuillez associer un parrain ou une marraine à ce club (règle R1).',
+            'id_parrain.integer' => 'Le parrain sélectionné est invalide.',
             'date_creation.date' => 'La date de création n\'est pas valide.',
             'logo.image' => 'Le logo doit être une image.',
             'logo.mimes' => 'Formats acceptés pour le logo : JPG, PNG ou WebP.',
