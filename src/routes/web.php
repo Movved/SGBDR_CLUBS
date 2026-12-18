@@ -138,9 +138,14 @@ Route::middleware(['auth', SetDbUser::class])->group(function () {
         ->prefix('admin')->name('admin.')->group(function () {
             Route::get('/', fn () => redirect()->route('admin.utilisateurs.index'))->name('home');
             Route::resource('utilisateurs', UtilisateurController::class)->except(['show', 'destroy']);
+            Route::patch('utilisateurs/{utilisateur}/desactiver', [UtilisateurController::class, 'desactiver'])->name('utilisateurs.desactiver');
+            Route::patch('utilisateurs/{utilisateur}/reactiver', [UtilisateurController::class, 'reactiver'])->name('utilisateurs.reactiver');
+            Route::patch('utilisateurs/{utilisateur}/reinitialiser-mot-de-passe', [UtilisateurController::class, 'resetPassword'])->name('utilisateurs.reset-password');
             Route::resource('organisations', AdminOrganisationController::class)->except(['show', 'destroy']);
             Route::resource('mandats', AdminMandatController::class)->only(['index', 'create', 'store']);
             Route::resource('salles', AdminSalleController::class)->except(['show', 'destroy']);
+            Route::patch('salles/{salle}/desactiver', [AdminSalleController::class, 'desactiver'])->name('salles.desactiver');
+            Route::patch('salles/{salle}/reactiver', [AdminSalleController::class, 'reactiver'])->name('salles.reactiver');
             Route::get('/historique', [AdminHistoriqueController::class, 'index'])->name('historique');
         });
 });

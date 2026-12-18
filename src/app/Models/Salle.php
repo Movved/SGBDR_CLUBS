@@ -11,5 +11,13 @@ class Salle extends Model
     public $timestamps = false;
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'capacite' => 'integer',
+            'actif' => 'boolean',
+        ];
+    }
+
     public function reservations() { return $this->hasMany(Reservation::class, 'id_salle', 'id_salle'); }
 }

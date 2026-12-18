@@ -13,4 +13,5 @@ class Personnel extends Model
     protected $guarded = [];
 
     public function utilisateur() { return $this->belongsTo(User::class, 'id_utilisateur', 'id_utilisateur'); }
+    public function organisationParrainee() { return $this->hasOne(Organisation::class, 'id_parrain', 'id_utilisateur'); }
 }
