@@ -142,6 +142,8 @@ Route::middleware(['auth', SetDbUser::class])->group(function () {
             Route::patch('utilisateurs/{utilisateur}/reactiver', [UtilisateurController::class, 'reactiver'])->name('utilisateurs.reactiver');
             Route::patch('utilisateurs/{utilisateur}/reinitialiser-mot-de-passe', [UtilisateurController::class, 'resetPassword'])->name('utilisateurs.reset-password');
             Route::resource('organisations', AdminOrganisationController::class)->except(['show', 'destroy']);
+            Route::patch('organisations/{organisation}/desactiver', [AdminOrganisationController::class, 'desactiver'])->name('organisations.desactiver');
+            Route::patch('organisations/{organisation}/reactiver', [AdminOrganisationController::class, 'reactiver'])->name('organisations.reactiver');
             Route::resource('mandats', AdminMandatController::class)->only(['index', 'create', 'store']);
             Route::resource('salles', AdminSalleController::class)->except(['show', 'destroy']);
             Route::patch('salles/{salle}/desactiver', [AdminSalleController::class, 'desactiver'])->name('salles.desactiver');
