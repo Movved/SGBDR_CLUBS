@@ -1,38 +1,58 @@
-@extends('responsable.layout')
-@section('title','Documents')
-@section('subtitle','Demandes imprimables, références des affiches et bilans des activités suivies.')
+@extends('layouts.app')
+@section('title', 'Documents administratifs')
+
 @section('content')
 @php
     require resource_path('views/responsable/lecture.php');
 @endphp
+
+<div class="card">
+    <h1>Documents administratifs</h1>
+    <p class="legende" style="margin:0">Demandes imprimables, références des affiches et bilans des activités suivies.</p>
+</div>
+
 @include('responsable.filtre')
-<section class="panel space-y-4">
+
+<div class="card">
     <h2>Documents par activité</h2>
-    @if(is_null($bilans))<p>Liaison avec les bilans indisponible.</p>@endif
+    @if(is_null($bilans))
+        <p class="legende">Liaison avec les bilans indisponible.</p>
+    @endif
+
     @forelse($activites as $a)
         @php
-            $affiche = $champ($a,['affiche','chemin_affiche','affiche_path','url_affiche','affiche_url','fichier_affiche']);
-            $rapports = $bilans?->get($a->getKey(),collect()) ?? collect();
+            $affiche = $champ($a, ['affiche', 'chemin_affiche', 'affiche_path']);
+            $rapports = $bilans?->get($a->getKey(), collect()) ?? collect();
         @endphp
-        <div class="border-t border-slate-200 pt-4">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div><strong>{{ $titre($a) }}</strong><small class="block">{{ $club($a) }}</small></div>
-                <a class="link" href="{{ route('responsable.demandes.show',$a->getKey()) }}">Demande imprimable →</a>
+        <div style="border-top:1px solid var(--bordure);padding:1rem 0">
+            <div class="flex-between">
+                <div>
+                    <strong>{{ $titre($a) }}</strong>
+                    <div class="legende">{{ $club($a) }}</div>
+                </div>
+                <div class="flex-row">
+                    <a class="btn btn-secondaire" href="{{ route('activites.show', $a->getKey()) }}">Fiche activité</a>
+                    <a class="btn" href="{{ route('responsable.demandes.show', $a->getKey()) }}">Demande imprimable</a>
+                </div>
             </div>
-            @if(is_string($affiche) && $affiche!=='')
-                <p class="mt-2 break-all text-sm">Affiche · {{ basename($affiche) }}</p>
-                <a class="link" href="{{ route('activites.show',$a->getKey()) }}">Ouvrir la fiche de l’activité</a>
+
+            @if(is_string($affiche) && $affiche !== '')
+                <p class="legende" style="margin:.5rem 0 0">Affiche : {{ basename($affiche) }}</p>
             @endif
+
             @foreach($rapports as $bilan)
-                <details class="mt-3 rounded-lg bg-slate-50 p-4">
-                    <summary class="link cursor-pointer">Consulter le bilan</summary>
-                    <p class="my-2">Participants réels · {{ $champ($bilan,['nb_participants_reels','participants_reels','nb_participants'],'—') }} · Prix remportés · {{ $bilan->nb_prix ?? '—' }}</p>
-                    <p class="whitespace-pre-line">{{ $champ($bilan,['resume','description','compte_rendu'],'Aucun résumé disponible.') }}</p>
+                <details style="margin-top:.75rem;background:var(--fond-page);border:1px solid var(--bordure);border-radius:8px;padding:.75rem 1rem">
+                    <summary style="cursor:pointer;font-weight:600;color:var(--turquoise)">Consulter le bilan</summary>
+                    <p style="margin:.5rem 0">
+                        Participants réels : <strong>{{ $champ($bilan, ['nb_participants_reels'], '—') }}</strong>
+                        — Prix remportés : <strong>{{ $bilan->nb_prix ?? '—' }}</strong>
+                    </p>
+                    <p style="margin:0;white-space:pre-line">{{ $champ($bilan, ['resume'], 'Aucun résumé disponible.') }}</p>
                 </details>
             @endforeach
         </div>
     @empty
-        <p>Aucun document pour cette sélection.</p>
+        <p class="legende" style="margin:0">Aucun document pour cette sélection.</p>
     @endforelse
-</section>
+</div>
 @endsection

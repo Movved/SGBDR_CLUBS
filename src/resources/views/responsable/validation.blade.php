@@ -1,13 +1,18 @@
-{{-- Bloc inclus dans demande.blade.php. Aucun envoi tant que decider() ne persiste pas les décisions. --}}
-<section class="panel no-print space-y-4">
+<div class="card no-print">
     <h2>Votre décision</h2>
-    @if($statut($item)==='VALIDEE_PARRAIN')
-        <p role="status" class="rounded-lg bg-[#FEF3C7] p-4 text-[#92400E]">Consultation uniquement. L’enregistrement des décisions est indisponible.</p>
-        <div class="flex gap-3 opacity-60">
-            <button type="button" class="action" disabled>Valider</button>
-            <button type="button" class="border border-red-200 text-[#991B1B]" disabled>Refuser</button>
-        </div>
+    @if($statut($item) === 'VALIDEE_PARRAIN')
+        <form method="POST" action="{{ route('responsable.demandes.decider', $item->getKey()) }}">
+            @csrf
+            <label for="motif">Commentaire / Motif (obligatoire en cas de refus)</label>
+            <textarea id="motif" name="motif" rows="3" placeholder="Précisez un commentaire ou le motif du refus...">{{ old('motif') }}</textarea>
+            @error('motif') <div class="erreur">{{ $message }}</div> @enderror
+
+            <div class="flex-row" style="margin-top:1rem">
+                <button type="submit" name="resultat" value="VALIDEE">Valider et transmettre à la Direction</button>
+                <button type="submit" name="resultat" value="REFUSEE" class="btn-danger">Refuser la demande</button>
+            </div>
+        </form>
     @else
-        <p>Cette demande a déjà dépassé l’étape du responsable.</p>
+        <p class="legende" style="margin:0">Cette demande a déjà dépassé l'étape du responsable.</p>
     @endif
-</section>
+</div>
