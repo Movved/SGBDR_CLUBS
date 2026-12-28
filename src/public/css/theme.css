@@ -59,6 +59,10 @@ a {
 .sidebar {
     width: var(--sidebar-largeur);
     flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
     background: var(--bleu-nuit);
     color: var(--blanc);
     display: flex;
@@ -278,6 +282,9 @@ a {
 
 .topbar {
     height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
     background: var(--blanc);
     border-bottom: 1px solid var(--bordure);
     padding: 0 1.75rem;
@@ -356,6 +363,7 @@ a {
     border-radius: 10px;
     padding: 1.5rem;
     margin-bottom: 1.25rem;
+    box-shadow: 0 1px 2px rgba(23, 43, 77, .04);
 }
 
 .grille {
@@ -759,6 +767,129 @@ button:hover,
     padding: 1rem 1.5rem;
 }
 
+/* ---- Polish UI/UX : survol tableaux, KPI, disabled, file, alertes, pagination Laravel ---- */
+tbody tr {
+    transition: background .12s ease;
+}
+
+tbody tr:hover {
+    background: #F8FAFC;
+}
+
+.grille .card {
+    border-top: 3px solid var(--turquoise);
+}
+
+button:disabled,
+.btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+input[type=file] {
+    width: 100%;
+    padding: .55rem .75rem;
+    background: var(--fond-page);
+    border: 1px dashed #CBD5E1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--texte);
+    cursor: pointer;
+}
+
+.alert-ok {
+    border-left: 4px solid var(--succes);
+}
+
+.alert-erreur {
+    border-left: 4px solid var(--danger);
+}
+
+/* Pagination Laravel sans Tailwind (évite les flèches SVG géantes) */
+nav[aria-label="Pagination Navigation"] {
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+    font-size: 14px;
+}
+
+nav[aria-label="Pagination Navigation"] > div:first-child {
+    display: flex;
+    gap: .5rem;
+}
+
+nav[aria-label="Pagination Navigation"] > div:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+nav[aria-label="Pagination Navigation"] p {
+    margin: 0;
+    color: var(--texte-secondaire);
+    font-size: 14px;
+}
+
+nav[aria-label="Pagination Navigation"] svg {
+    width: 16px;
+    height: 16px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+nav[aria-label="Pagination Navigation"] a,
+nav[aria-label="Pagination Navigation"] span[aria-disabled="true"] > span,
+nav[aria-label="Pagination Navigation"] span[aria-current="page"] > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 .65rem;
+    border-radius: 6px;
+    border: 1px solid var(--bordure);
+    background: var(--blanc);
+    color: var(--bleu-nuit);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+nav[aria-label="Pagination Navigation"] a:hover {
+    background: var(--menthe);
+    border-color: var(--turquoise);
+}
+
+nav[aria-label="Pagination Navigation"] span[aria-current="page"] > span {
+    background: var(--turquoise);
+    border-color: var(--turquoise);
+    color: var(--blanc);
+    font-weight: 600;
+}
+
+nav[aria-label="Pagination Navigation"] span[aria-disabled="true"] > span {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+@media (min-width: 640px) {
+    nav[aria-label="Pagination Navigation"] > div:first-child {
+        display: none;
+    }
+}
+
+@media (max-width: 639px) {
+    nav[aria-label="Pagination Navigation"] > div:last-child {
+        display: none;
+    }
+}
+
 /* Impression / Export PDF */
 @media print {
     .sidebar,
@@ -779,6 +910,7 @@ button:hover,
     .card {
         border: 0;
         padding: 0;
+        box-shadow: none;
     }
 }
 
@@ -790,6 +922,8 @@ button:hover,
     .sidebar,
     .sidebar.collapsed {
         width: 100%;
+        position: static;
+        height: auto;
     }
 
     .sidebar-toggle {
