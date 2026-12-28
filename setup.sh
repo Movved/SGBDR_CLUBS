@@ -39,6 +39,8 @@ dc up -d --wait
 
 echo "==> Migrations et données de démonstration"
 dc exec -T app php artisan migrate --seed --force
+dc exec -T db psql -U "${DB_USERNAME:-clubs}" -d "${DB_DATABASE:-clubs}" -tc "SELECT 1 FROM pg_database WHERE datname = 'clubs_test'" | grep -q 1 \
+  || dc exec -T db psql -U "${DB_USERNAME:-clubs}" -d "${DB_DATABASE:-clubs}" -c "CREATE DATABASE clubs_test;"
 
 APP_PORT_VALUE="$(grep -E '^APP_PORT=' .env | cut -d= -f2)"
 cat <<MSG
