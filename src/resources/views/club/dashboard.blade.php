@@ -47,7 +47,7 @@
                             <td><strong>{{ $act->titre }}</strong></td>
                             <td class="legende">{{ \Carbon\Carbon::parse($act->date_debut)->format('d/m/Y H:i') }}</td>
                             <td><x-statut-badge :statut="$act->statut" /></td>
-                            <td><a class="btn btn-secondaire" href="{{ route('activites.show', $act->id_activite) }}">Consulter</a></td>
+                            <td><a class="btn btn-secondaire" href="{{ route('club.activites.show', $act->id_activite) }}">Suivi</a></td>
                         </tr>
                     @endforeach
                 </tbody>
