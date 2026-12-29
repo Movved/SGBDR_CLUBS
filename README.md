@@ -39,18 +39,33 @@ Ouvrir ensuite http://localhost:8000. Relancer `bash setup.sh` est sans danger.
 | Profil | Email |
 |---|---|
 | ADMINISTRATEUR | admin@enset.ma |
-| RESPONSABLE_VIE_ESTUDIANTINE | responsable@enset.ma |
-| VICE_DIRECTEUR | vicedirecteur@enset.ma |
-| SECRETAIRE_GENERALE | secretaire@enset.ma |
-| PARRAIN (Club Robotique) | parrain.robotique@enset.ma |
-| PARRAIN (Club Théâtre) | parrain.theatre@enset.ma |
-| ETUDIANT, présidente du Club Robotique | sara.alaoui@enset.ma |
-| ETUDIANT, président du Club Théâtre | yassine.amrani@enset.ma |
-| ETUDIANT, président de l'ADE | hamza.berrada@enset.ma |
-| ETUDIANT (vice-président, trésorière, secrétaire) | omar.idrissi@enset.ma, lina.tazi@enset.ma, imane.chraibi@enset.ma |
+| RESPONSABLE_VIE_ESTUDIANTINE (Samira Benali) | responsable@enset.ma |
+| VICE_DIRECTEUR (Rachid El Mansouri) | vicedirecteur@enset.ma |
+| SECRETAIRE_GENERALE (Khadija Berrada) | secretaire@enset.ma |
+| PARRAIN (GDG on Campus ENSET) | parrain.gdg@enset.ma |
+| PARRAIN (N7 GEEKS) | parrain.n7geeks@enset.ma |
+| PARRAIN (AWS Cloud Club ENSET) | parrain.aws@enset.ma |
+| PARRAIN (MECHATRONIQUE) | parrain.robotique@enset.ma |
+| PARRAIN (ENACTUS ENSET) | parrain.theatre@enset.ma |
+| PARRAIN (Club Sportif ENSET) | parrain.sport@enset.ma |
+| ETUDIANT, Président GDG on Campus (Ahmed Amine Ez-Zahery) | ahmed.ezzahery@enset.ma |
+| ETUDIANT, Vice-président GDG (Mohammed Bellatrach) | mohammed.bellatrach@enset.ma |
+| ETUDIANT, Secrétaire / Trésorier GDG | hasna.latrach@enset.ma, youssef.aboueljihad@enset.ma |
+| ETUDIANT, Président N7 GEEKS (Ayman Janati) | ayman.janati@enset.ma |
+| ETUDIANT, Bureau N7 GEEKS (Anas El Haouss, Abdelbasset Bouziti, Anas Jarmouni) | anas.elhaouss@enset.ma, abdelbasset.bouziti@enset.ma, anas.jarmouni@enset.ma |
+| ETUDIANT, Présidente AWS Cloud Club (Salma Chrayah) | salma.chrayah@enset.ma |
+| ETUDIANT, Bureau AWS Cloud Club (Imane Hadi, Omayma Sakouti, M. Reda Jdaini) | imane.hadi@enset.ma, omayma.sakouti@enset.ma, reda.jdaini@enset.ma |
+| ETUDIANT, Présidente MECHATRONIQUE (Sara Alaoui) | sara.alaoui@enset.ma |
+| ETUDIANT, Président ENACTUS ENSET (Yassine Amrani) | yassine.amrani@enset.ma |
+| ETUDIANT, Président Club Sportif (Othmane Kabbaj) | othmane.kabbaj@enset.ma |
+| ETUDIANT, Président de l'ADE ENSET Mohammedia (Hamza Berrada) | hamza.berrada@enset.ma |
+| ETUDIANT (autres membres de bureau) | omar.idrissi@enset.ma, lina.tazi@enset.ma, imane.chraibi@enset.ma, mehdi.sabri@enset.ma |
 
-Données de démonstration : 3 organisations (ADE, 2 clubs), des mandats avec bureaux, 5 salles, une activité
-soumise (Journée portes ouvertes Robotique) avec une réservation en attente, une activité en brouillon.
+Données de démonstration (ENSET Mohammedia) : 7 organisations (ADE ENSET Mohammedia, GDG on Campus, N7 GEEKS,
+AWS Cloud Club, MECHATRONIQUE, ENACTUS ENSET, Club Sportif), mandats avec bureaux, 18 salles et terrains
+(Grand Amphi, Amphi 1–6, Salle 1–6, La Cour de l'École, terrains de football/volleyball/basketball) et 10 activités
+couvrant tous les statuts (2 réalisées avec bilans et prix, 2 validées sur le calendrier, 1 en validation Direction,
+1 validée parrain, 1 soumise, 1 refusée avec motif, 2 brouillons).
 
 ## Commandes utiles
 
