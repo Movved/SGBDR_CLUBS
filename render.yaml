@@ -1,0 +1,51 @@
+databases:
+  - name: plannit-db
+    plan: free
+    databaseName: clubs
+    user: clubs
+
+services:
+  - type: web
+    name: plannit-enset
+    runtime: docker
+    plan: free
+    branch: hosting
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: Plannit
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: plannit-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: plannit-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: plannit-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: plannit-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: plannit-db
+          property: password
